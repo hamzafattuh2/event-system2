@@ -4,9 +4,34 @@
 
 Use PHP 8.3+ with PDO SQLite, Composer dependencies and a Laravel app key. In a fresh checkout run composer install, copy .env.example to .env if missing and run php artisan key:generate if the key is empty. Static assets need no build.
 
-From the project directory run `powershell -File .\demo.ps1`. Open the URL printed by Artisan and register. In another terminal run `powershell -File .\demo.ps1 -AdminEmail your@email.example` with that registered address and reload the page. Only grant this role to trusted operators. The demo uses database/seatbook-demo.sqlite and seeds ten seats when there are no events.
+From the project directory run `powershell -File .\demo.ps1`. Open the URL printed by Artisan and register. In another terminal run `powershell -File .\demo.ps1 -AdminEmail your@email.example` with that registered address and reload the page. Only grant this role to trusted operators. The launcher follows .env, currently configured for XAMPP MariaDB on port 3306. Start MySQL and Apache in XAMPP. The previous SQLite file remains a separate snapshot.
 
 For MySQL configure .env, start MySQL with InnoDB, run php artisan migrate and php artisan serve. Use php artisan events:admin EMAIL for the configured database. Disable debug in production. Deleting an event cascades to its bookings.
+
+## phpMyAdmin and demonstration scenarios
+
+The local event_db is already populated. For another installation, create an empty event_db with utf8mb4_unicode_ci at http://localhost/phpmyadmin/, select it and import database/event_db.sql once. Configure Laravel's DB_DATABASE and credentials. This export contains the schema, migration history and ten-seat showcase. Register a new account and use the promotion command above. The export excludes user credentials and active sessions.
+
+| Scenario | Steps | Expected result |
+|---|---|---|
+| University showcase | Register, sign in, select S1 and confirm mock payment | A transaction reference appears and availability drops from 10 to 9 |
+| Two students want S2 | Open separate browser profiles with different accounts, select S2 in both before confirming | One booking succeeds, the other gets HTTP 409. Reopen the seat picker to refresh |
+| Training course expands | As admin edit the capacity from 10 to 15 | Five new seats appear and existing reservations remain |
+| Capacity reduction | Book S15 then reduce capacity to 10 | Validation rejects removal of a reserved seat |
+| Sold-out concert | Create a one-seat event and reserve its seat | The event displays Sold out |
+| Payment decline | Set MOCK_PAYMENT_DECLINE=true in .env, clear config cache, restart the server and attempt checkout. Restore false and restart afterward | No new booking is stored and the seat stays available |
+| Access control | Request GET /api/admin/bookings with a regular user's bearer token | HTTP 403. An administrator can inspect history |
+| Peak traffic | Run node tests/race.mjs | 50 users compete for 10 seats in an isolated SQLite test, leaving the MariaDB data unchanged |
+
+In phpMyAdmin select event_db and run this query after booking to compare counts.
+
+```sql
+SELECT e.id, e.title, e.total_seats, SUM(s.is_booked) AS reserved,
+       COUNT(b.id) AS bookings, SUM(s.is_booked = 0) AS available
+FROM events e JOIN seats s ON s.event_id = e.id
+LEFT JOIN bookings b ON b.seat_id = s.id
+GROUP BY e.id, e.title, e.total_seats;
+```
 
 ## Architecture and ERD
 
