@@ -10,7 +10,7 @@ class Event extends Model
     use HasFactory;
 
     
-    protected $fillable = ['title', 'description', 'event_date', 'total_seats'];
+    protected $fillable = ['title', 'description', 'event_date', 'total_seats','location','ticket_price'];
 
     public function seats()
     {

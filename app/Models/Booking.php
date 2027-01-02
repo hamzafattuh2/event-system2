@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Booking extends Model
 {
   
-    protected $fillable = ['user_id', 'event_id', 'seat_id', 'payment_status', 'transaction_id'];
+    protected $fillable = ['user_id', 'event_id', 'seat_id', 'payment_status', 'transaction_id','ticket_code','amount_paid'];
 
     public function user()
     {

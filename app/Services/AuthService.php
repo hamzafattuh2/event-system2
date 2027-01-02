@@ -12,7 +12,7 @@ class AuthService {
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
         ]);
-        return ['user' => $user, 'token' => $user->createToken('auth_token')->plainTextToken];
+        return ['user' => $user->refresh(), 'token' => $user->createToken('auth_token')->plainTextToken];
     }
 
     public function loginUser(array $data) {

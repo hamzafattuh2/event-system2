@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Event;
 use App\Models\Seat;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -53,6 +54,15 @@ class EventRepository
 
     public function delete($id)
     {
-        return Event::findOrFail($id)->delete();
+        return DB::transaction(function () use ($id) {
+            $event = Event::lockForUpdate()->findOrFail($id);
+            foreach ($event->bookings()->where('payment_status', 'success')->orderBy('user_id')->get() as $booking) {
+                if ($booking->amount_paid > 0) {
+                    User::whereKey($booking->user_id)->increment('balance', $booking->amount_paid);
+                }
+            }
+
+            return $event->delete();
+        }, 5);
     }
 }

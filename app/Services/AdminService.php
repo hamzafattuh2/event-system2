@@ -15,6 +15,7 @@ class AdminService {
     
     public function addNewEvent(EventDTO $data) {
         return $this->eventRepo->create([
+            'location'=>$data->location,'ticket_price'=>$data->ticket_price,
             'title' => $data->title,
             'description' => $data->description,
             'event_date' => $data->event_date,

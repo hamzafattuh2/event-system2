@@ -1,4 +1,42 @@
 const $ = id => document.getElementById(id)
+let personal = false
+const credits = n => Number(n).toLocaleString('en-US')+' credits'
+const instant = date => new Date(date.replace(' ','T')+'+03:00')
+const when = date => instant(date).toLocaleString('en-US',{timeZone:'Asia/Damascus',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true})
+function view(mine) {
+    personal = mine
+    $('tickets').hidden = !mine
+    $('events').hidden = mine
+    $('admin').hidden = mine || !user?.is_admin
+    $('pageTitle').textContent = mine?'My Bookings':'Find your next event'
+    $('browse').setAttribute('aria-pressed',String(!mine))
+    $('mine').setAttribute('aria-pressed',String(mine))
+}
+$('mine').onclick = () => { view(true); refresh() }
+$('browse').onclick = () => { view(false); refresh() }
+function renderTickets(data) {
+    user.balance = Number(data.balance)
+    $('wallet').textContent = credits(user.balance)
+    $('tickets').textContent = data.tickets.length?'':'No tickets yet. Choose an event to reserve your first seat.'
+    for(const ticket of data.tickets) {
+        const card = element('article','','ticket')
+        const info = element('div','')
+        const stub = element('aside','')
+        const image = element('img','')
+        image.src = ticket.qr
+        image.alt = 'QR code for booking #'+ticket.id
+        const link = element('a','Download QR')
+        link.href = ticket.qr
+        link.download = 'Evento-'+ticket.id+'.svg'
+        stub.append(image,link)
+        const footer = element('footer','')
+        footer.append(element('b','Seat '+ticket.seat.seat_number),element('small',credits(ticket.amount_paid)))
+        info.append(element('small','✓ CONFIRMED   ·   #'+ticket.id), element('h2',ticket.event.title),
+            element('time',when(ticket.event.event_date)),element('p',ticket.event.location),footer)
+        card.append(info,stub)
+        $('tickets').append(card)
+    }
+}
 let token = sessionStorage.getItem('token'), user, editing, selected, current
 async function api(path, method='GET', body) {
     const headers = {Accept:'application/json','Content-Type':'application/json'}
@@ -17,7 +55,10 @@ function session(data) {
     else sessionStorage.removeItem('token')
     $('account').textContent = user ? 'Sign out' : 'Sign in'
     $('identity').textContent = user?.name || ''
-    $('admin').hidden = !user?.is_admin
+    $('mine').hidden = !user
+    $('tickets').replaceChildren()
+    $('wallet').textContent = ''
+    view(false)
     $('history').replaceChildren()
     $('events').replaceChildren()
 }
@@ -69,7 +110,7 @@ function edit(event) {
     $('editor').reset()
     if(event) {
         const fields = $('editor').elements
-        for(const key of ['title','description','total_seats']) fields[key].value = event[key]
+        for(const key of ['title','description','total_seats','location','ticket_price']) fields[key].value = event[key]
         fields.event_date.value = event.date.replace(' ','T').slice(0,16)
     }
     show('editor',event?'Edit event':'Create event')
@@ -86,7 +127,11 @@ $('editor').onsubmit = async e => {
 async function pick(event) {
     if(!user) return auth()
     const seats = await api('events/'+event.id+'/seats')
-    current = event.id
+    current = event
+    $('scenario').value = 'normal'
+    $('simulation').hidden = !event.ticket_price
+    $('cost').textContent = when(event.date)+' · '+event.location+' · Wallet: '+credits(user.balance)
+    $('pay').textContent = event.ticket_price?'Pay '+credits(event.ticket_price):'Confirm free ticket'
     $('pay').disabled = true
     $('seats').replaceChildren()
     for(const seat of seats) {
@@ -102,32 +147,49 @@ async function pick(event) {
 }
 $('pay').onclick = async () => {
     $('pay').disabled = true
-    const receipt = await api('post/bookings','POST',{event_id:current,seat_id:selected})
+    $('error').textContent = ''
+    let receipt
+    try {
+        receipt = await api('post/bookings','POST',{event_id:current.id,seat_id:selected,expected_price:current.ticket_price,scenario:$('scenario').value})
+    } catch (error) {
+        $('error').textContent = error.message
+        $('pay').disabled = false
+        await refresh()
+        return
+    }
     $('modal').close()
-    $('notice').textContent = 'Booking #'+receipt.id+' confirmed · '+receipt.transaction_id
+    $('notice').textContent = 'Booking #'+receipt.id+' confirmed.'
+    view(true)
     await refresh()
 }
 async function refresh() {
-    const events = await api('get/events')
+    const active = token
+    const [events,data] = await Promise.all([api('get/events'),user?api('my-bookings'):null])
+    if(active!==token) return
+    if(data) renderTickets(data)
     $('events').textContent = events.length?'':'No events scheduled yet.'
     for(const event of events) {
         const card = element('article','')
         const controls = element('div','','row')
         const book = action(event.available_seats?'Choose seat':'Sold out',()=>pick(event),'')
         book.disabled = !event.available_seats
+        if(instant(event.date)<=new Date()) {
+            book.disabled = true
+            book.textContent = 'Booking closed'
+        }
         controls.append(element('small',event.available_seats+' of '+event.total_seats+' seats left'),book)
         if(user?.is_admin) controls.append(action('Edit',()=>edit(event)),action('Delete',async ()=>{
-            if(!confirm('Delete this event and all its bookings?')) return
+            if(!confirm('Delete this event and refund all paid bookings?')) return
             await api('admin/events/'+event.id,'DELETE')
             await refresh()
         },'danger'))
-        card.append(element('time',event.date+' UTC'),element('h2',event.title),element('p',event.description),controls)
+        card.append(element('time',when(event.date)),element('h2',event.title),element('small',event.location+' · '+(event.ticket_price?credits(event.ticket_price):'Free')),element('p',event.description),controls)
         $('events').append(card)
     }
     if(user?.is_admin) {
         const bookings = await api('admin/bookings')
         $('history').textContent = bookings.length+' bookings'
-        for(const b of bookings) $('history').append(element('p',[b.event.title,b.seat.seat_number,b.user.email,b.payment_status,b.transaction_id].join(' · ')))
+        for(const b of bookings) $('history').append(element('p',[b.event.title,b.seat.seat_number,b.user.email,credits(b.amount_paid),b.payment_status,b.transaction_id].join(' · ')))
     }
 }
 async function init() {

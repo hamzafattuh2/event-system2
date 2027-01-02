@@ -23,6 +23,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // ب. عمليات الحجز (متاحة لأي مستخدم مسجل)
+    Route::get('/my-bookings', [BookingController::class, 'index']);
     Route::post('/post/bookings', [BookingController::class, 'store']); 
 
   

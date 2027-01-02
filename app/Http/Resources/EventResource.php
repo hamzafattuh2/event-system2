@@ -16,6 +16,7 @@ class EventResource extends JsonResource
     {
         return [
         'id' => $this->id,
+        'location'=>$this->location,'ticket_price'=>(int)$this->ticket_price,
         'title' => $this->title,
         'description' => $this->description,
         'date' => $this->event_date,

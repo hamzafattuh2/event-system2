@@ -16,6 +16,7 @@ class UserResource extends JsonResource
     {
        return [
         'id' => $this->id,
+        'balance'=>(int)$this->balance,
         'name' => $this->name,
         'is_admin' => (bool) $this->is_admin,
         'email' => $this->email,

@@ -1,4 +1,12 @@
-# Event booking system
+# Evento
+
+## Tickets and wallet
+
+Existing installations run composer install and php artisan migrate once. The migration interprets previous event dates as UTC and converts them to Damascus local time. Admins enter Damascus time, location and ticket_price in whole virtual credits. New and migrated accounts start with 1,000 credits. Older bookings receive a QR without a wallet debit. Update placeholder venues through Edit.
+
+After login, My Bookings displays confirmed tickets. GET /api/my-bookings returns the current user's balance and tickets with SVG QR codes. Each QR encodes Evento followed by a colon and the unique ticket UUID. Keep the ticket private. No check-in service is included.
+
+Checkout sends expected_price to reject changed prices. Under Simulate payment choose Normal checkout, Declined payment or Timeout after debit. Timeout rolls back the debit and seat reservation. Retry with Normal checkout. Free tickets skip payment simulation. Test insufficient funds with a price above the wallet balance. Deleting an event refunds the original wallet debit per booking and removes the tickets. No real money is transferred.
 
 ## Run locally
 

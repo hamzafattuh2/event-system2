@@ -20,14 +20,17 @@ CREATE TABLE `bookings` (
   `transaction_id` varchar(255) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `ticket_code` char(36) DEFAULT NULL,
+  `amount_paid` int(10) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `bookings_seat_id_unique` (`seat_id`),
+  UNIQUE KEY `bookings_ticket_code_unique` (`ticket_code`),
   KEY `bookings_user_id_foreign` (`user_id`),
   KEY `bookings_event_id_foreign` (`event_id`),
   CONSTRAINT `bookings_event_id_foreign` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
   CONSTRAINT `bookings_seat_id_foreign` FOREIGN KEY (`seat_id`) REFERENCES `seats` (`id`) ON DELETE CASCADE,
   CONSTRAINT `bookings_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -59,8 +62,10 @@ CREATE TABLE `events` (
   `total_seats` int(11) NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `location` varchar(255) NOT NULL DEFAULT 'To be announced',
+  `ticket_price` int(10) unsigned NOT NULL DEFAULT 100,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -113,7 +118,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -141,7 +146,7 @@ CREATE TABLE `personal_access_tokens` (
   UNIQUE KEY `personal_access_tokens_token_unique` (`token`),
   KEY `personal_access_tokens_tokenable_type_tokenable_id_index` (`tokenable_type`,`tokenable_id`),
   KEY `personal_access_tokens_expires_at_index` (`expires_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -155,7 +160,7 @@ CREATE TABLE `seats` (
   PRIMARY KEY (`id`),
   KEY `seats_event_id_foreign` (`event_id`),
   CONSTRAINT `seats_event_id_foreign` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -183,9 +188,10 @@ CREATE TABLE `users` (
   `remember_token` varchar(100) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `balance` bigint(20) unsigned NOT NULL DEFAULT 1000,
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_email_unique` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -208,11 +214,7 @@ CREATE TABLE `users` (
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_04_24_100310_create_events_table',1),(5,'2026_04_24_100330_create_seats_table',1),(6,'2026_04_24_100345_create_bookings_table',1),(7,'2026_04_24_111221_create_personal_access_tokens_table',1);
-
-INSERT INTO `events` VALUES (1,'Web Engineering Showcase','Student projects and live booking demonstrations.','2027-01-08 13:51:43',10,'2027-01-01 10:51:43','2027-01-01 10:51:43');
-
-INSERT INTO `seats` VALUES (1,1,'S1',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(2,1,'S2',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(3,1,'S3',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(4,1,'S4',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(5,1,'S5',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(6,1,'S6',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(7,1,'S7',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(8,1,'S8',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(9,1,'S9',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(10,1,'S10',0,'2027-01-01 10:51:43','2027-01-01 10:51:43');
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_04_24_100310_create_events_table',1),(5,'2026_04_24_100330_create_seats_table',1),(6,'2026_04_24_100345_create_bookings_table',1),(7,'2026_04_24_111221_create_personal_access_tokens_table',1),(8,'2027_01_02_000001_add_evento_tickets',2);
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -222,3 +224,5 @@ INSERT INTO `seats` VALUES (1,1,'S1',0,'2027-01-01 10:51:43','2027-01-01 10:51:4
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+INSERT INTO events (id,title,description,event_date,total_seats,location,ticket_price) VALUES (1,'Web Engineering Showcase','Student projects and live booking demonstrations.',DATE_ADD(UTC_TIMESTAMP(),INTERVAL 171 HOUR),10,'Damascus University',100);
+INSERT INTO `seats` VALUES (1,1,'S1',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(2,1,'S2',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(3,1,'S3',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(4,1,'S4',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(5,1,'S5',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(6,1,'S6',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(7,1,'S7',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(8,1,'S8',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(9,1,'S9',0,'2027-01-01 10:51:43','2027-01-01 10:51:43'),(10,1,'S10',0,'2027-01-01 10:51:43','2027-01-01 10:51:43');
